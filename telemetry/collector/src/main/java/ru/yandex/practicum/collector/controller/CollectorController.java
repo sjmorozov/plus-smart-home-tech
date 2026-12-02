@@ -1,9 +1,10 @@
 package ru.yandex.practicum.collector.controller;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.common.errors.InvalidTimestampException;
 import org.apache.kafka.common.errors.SerializationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,18 +20,13 @@ import ru.yandex.practicum.collector.mapper.EventAvroMapper;
 
 import java.util.concurrent.CompletableFuture;
 
+@Slf4j
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/events")
 public class CollectorController {
-    private static final Logger log = LoggerFactory.getLogger(CollectorController.class);
-
     private final EventAvroMapper avroMapper;
     private final KafkaEventPublisher publisher;
-
-    public CollectorController(EventAvroMapper avroMapper, KafkaEventPublisher publisher) {
-        this.avroMapper = avroMapper;
-        this.publisher = publisher;
-    }
 
     @PostMapping(path = "/sensors", consumes = MediaType.APPLICATION_JSON_VALUE)
     public CompletableFuture<ResponseEntity<Void>> collectSensorEvent(@Valid @RequestBody SensorEvent event) {
@@ -46,9 +42,11 @@ public class CollectorController {
         return confirmation.handle((unused, error) -> {
             if (error != null) {
                 log.warn("Не удалось опубликовать событие в Kafka", error);
-                HttpStatus status = error instanceof SerializationException
-                        ? HttpStatus.INTERNAL_SERVER_ERROR
-                        : HttpStatus.SERVICE_UNAVAILABLE;
+                HttpStatus status = switch (error) {
+                    case InvalidTimestampException ignored -> HttpStatus.BAD_REQUEST;
+                    case SerializationException ignored -> HttpStatus.INTERNAL_SERVER_ERROR;
+                    default -> HttpStatus.SERVICE_UNAVAILABLE;
+                };
                 throw new ResponseStatusException(status, "Не удалось опубликовать событие в Kafka", error);
             }
             return ResponseEntity.noContent().build();

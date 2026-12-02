@@ -9,6 +9,8 @@ Collector принимает события умного дома по HTTP, п�
 
 Ответ `204 No Content` означает, что Kafka подтвердила запись.
 
+Параметры продюсера и имена топиков задаются в [application.yml](telemetry/collector/src/main/resources/application.yml).
+
 ## Запуск
 
 Нужны Java 21, Maven и Docker Compose. Collector использует порт `8080`, Kafka — `9092`.

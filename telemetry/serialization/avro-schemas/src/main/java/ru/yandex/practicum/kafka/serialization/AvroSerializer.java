@@ -1,4 +1,4 @@
-package ru.yandex.practicum.collector.kafka;
+package ru.yandex.practicum.kafka.serialization;
 
 import org.apache.avro.AvroRuntimeException;
 import org.apache.avro.io.EncoderFactory;
