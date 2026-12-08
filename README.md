@@ -1,19 +1,19 @@
 # Collector
 
-Collector принимает события умного дома по HTTP, проверяет JSON и записывает данные в Kafka в формате Avro.
+Collector принимает события умного дома по gRPC и записывает данные в Kafka в формате Avro.
 
 | Запрос | Топик Kafka |
 | --- | --- |
-| `POST /events/sensors` | `telemetry.sensors.v1` |
-| `POST /events/hubs` | `telemetry.hubs.v1` |
+| `CollectSensorEvent` | `telemetry.sensors.v1` |
+| `CollectHubEvent` | `telemetry.hubs.v1` |
 
-Ответ `204 No Content` означает, что Kafka подтвердила запись.
+Collector возвращает пустой ответ `Empty` после подтверждения записи Kafka.
 
 Параметры продюсера и имена топиков задаются в [application.yml](telemetry/collector/src/main/resources/application.yml).
 
 ## Запуск
 
-Нужны Java 21, Maven и Docker Compose. Collector использует порт `8080`, Kafka — `9092`.
+Нужны Java 21, Maven и Docker Compose. Collector использует порт gRPC `59091`, Kafka — `9092`.
 
 Выполни команды из корня репозитория.
 
