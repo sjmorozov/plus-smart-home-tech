@@ -1,0 +1,6 @@
+aggregator:
+  kafka:
+    bootstrap-servers: localhost:9092
+    group-id: aggregator
+    sensors-topic: telemetry.sensors.v1
+    snapshots-topic: telemetry.snapshots.v1

@@ -34,3 +34,21 @@ cd hub-router
 ```
 
 В Linux и macOS используй `bash run-tests.sh` из папки `hub-router`. Hub Router отправит тестовые события и сверит сообщения в Kafka.
+
+## Aggregator
+
+Aggregator читает события из `telemetry.sensors.v1`, хранит последние показания по каждому хабу в памяти и записывает изменившиеся снимки в `telemetry.snapshots.v1`. После перезапуска состояние наполняется входящими событиями заново.
+
+Собери оба сервиса из корня проекта.
+
+```powershell
+mvn -pl telemetry/collector,telemetry/aggregator -am package
+```
+
+Запусти Kafka и Collector по инструкции выше. Во втором терминале запусти Aggregator.
+
+```powershell
+java -jar telemetry/aggregator/target/aggregator-1.0-SNAPSHOT.jar
+```
+
+В ветке `3-aggregator` скрипт `hub-router/run-tests.bat` запускает проверку всей цепочки. Запускай его из каталога `hub-router`.
