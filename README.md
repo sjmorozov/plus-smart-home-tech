@@ -52,3 +52,23 @@ java -jar telemetry/aggregator/target/aggregator-1.0-SNAPSHOT.jar
 ```
 
 В ветке `3-aggregator` скрипт `hub-router/run-tests.bat` запускает проверку всей цепочки. Запускай его из каталога `hub-router`.
+
+## Analyzer
+
+Analyzer хранит устройства и сценарии в PostgreSQL. Он читает события хабов и снимки из Kafka в двух группах. Если выполняются все условия сценария, сервис отправляет команды через gRPC в Hub Router на порту 59090.
+
+Для запуска с Kafka из инструкции выше и свободным портом 5432 выполни из корня проекта в отдельном терминале.
+
+```powershell
+docker compose up -d postgres
+mvn -pl telemetry/analyzer -am package
+java -jar telemetry/analyzer/target/analyzer-1.0-SNAPSHOT.jar
+```
+
+Настройки базы, Kafka и Hub Router находятся в [application.yml](telemetry/analyzer/src/main/resources/application.yml). Для локальной проверки запусти Collector, Aggregator и Analyzer, затем из каталога `hub-router` выполни команду.
+
+```powershell
+java -jar scripts/hub-router.jar --hub-router.execution.mode=ANALYZE
+```
+
+При удалении устройства удаляются связанные с ним сценарии. Analyzer подтверждает обработку снимка после отправки всех команд. При сбое до фиксации офсета команды могут повториться.
