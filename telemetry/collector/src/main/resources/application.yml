@@ -13,10 +13,7 @@ spring:
     topics:
       sensors: telemetry.sensors.v1
       hubs: telemetry.hubs.v1
-  jackson:
-    mapper:
-      allow-coercion-of-scalars: false
-    deserialization:
-      accept-float-as-int: false
-      fail-on-numbers-for-enums: true
-      fail-on-trailing-tokens: true
+
+grpc:
+  server:
+    port: 59091
