@@ -21,10 +21,10 @@ public class SnapshotAggregator {
             return Optional.empty();
         }
 
-        sensors.put(event.getId(), new SensorStateAvro(event.getTimestamp(), event.getPayload()));
         if (previous != null && Objects.equals(previous.getData(), event.getPayload())) {
             return Optional.empty();
         }
-        return Optional.of(new SensorsSnapshotAvro(event.getHubId(), event.getTimestamp(), Map.copyOf(sensors)));
+        sensors.put(event.getId(), new SensorStateAvro(event.getTimestamp(), event.getPayload()));
+        return Optional.of(new SensorsSnapshotAvro(event.getHubId(), event.getTimestamp(), sensors));
     }
 }

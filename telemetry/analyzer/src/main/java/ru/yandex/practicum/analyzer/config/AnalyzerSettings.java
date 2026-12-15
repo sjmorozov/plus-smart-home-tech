@@ -1,4 +1,5 @@
-package ru.yandex.practicum.analyzer;
+package ru.yandex.practicum.analyzer.config;
+
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -1,6 +1,5 @@
-package ru.yandex.practicum.aggregator;
+package ru.yandex.practicum.kafka.serialization;
 
-import ru.yandex.practicum.kafka.serialization.BaseAvroDeserializer;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
 
 public class SensorEventDeserializer extends BaseAvroDeserializer<SensorEventAvro> {

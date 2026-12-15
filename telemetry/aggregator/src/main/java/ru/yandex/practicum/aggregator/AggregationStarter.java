@@ -16,6 +16,10 @@ import ru.yandex.practicum.kafka.serialization.AvroSerializer;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.concurrent.Future;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import ru.yandex.practicum.kafka.serialization.SensorEventDeserializer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +78,7 @@ public class AggregationStarter {
         consumer.subscribe(List.of(settings.sensorsTopic()));
         while (!stopping.get()) {
             var records = consumer.poll(Duration.ofSeconds(1));
+            var confirmations = new ArrayList<Future<RecordMetadata>>();
             var offsets = new HashMap<TopicPartition, OffsetAndMetadata>();
             for (var record : records) {
                 if (stopping.get()) {
@@ -83,13 +88,17 @@ public class AggregationStarter {
                 var snapshot = aggregator.updateState(record.value());
                 if (snapshot.isPresent()) {
                     var value = snapshot.get();
-                    producer.send(new ProducerRecord<>(settings.snapshotsTopic(), value.getHubId(), value)).get();
+                    confirmations.add(producer.send(new ProducerRecord<>(settings.snapshotsTopic(), null,
+                            value.getTimestamp().toEpochMilli(), value.getHubId(), value)));
                 }
 
                 offsets.put(new TopicPartition(record.topic(), record.partition()),
                         new OffsetAndMetadata(record.offset() + 1));
             }
             if (!offsets.isEmpty()) {
+                for (var confirmation : confirmations) {
+                    confirmation.get();
+                }
                 commitOffsets(consumer, offsets, stopping);
             }
         }

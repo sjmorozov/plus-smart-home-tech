@@ -1,4 +1,5 @@
-package ru.yandex.practicum.analyzer;
+package ru.yandex.practicum.analyzer.model;
+
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

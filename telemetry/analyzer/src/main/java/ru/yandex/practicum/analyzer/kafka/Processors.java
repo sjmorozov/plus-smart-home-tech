@@ -1,6 +1,11 @@
-package ru.yandex.practicum.analyzer;
+package ru.yandex.practicum.analyzer.kafka;
 
-import io.grpc.Status;
+import ru.yandex.practicum.analyzer.config.AnalyzerSettings;
+import ru.yandex.practicum.analyzer.service.HubService;
+import ru.yandex.practicum.analyzer.service.ScenarioEvaluator;
+
+import org.apache.kafka.clients.consumer.ConsumerRebalanceListener;
+import java.util.Collection;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,25 +69,12 @@ public class Processors implements ApplicationRunner {
         }
     }
 
-
-
     private void send(DeviceActionRequest command) {
-        while (!stopping) {
-            try {
-                router.withDeadlineAfter(5, TimeUnit.SECONDS).handleDeviceAction(command);
-                return;
-            } catch (StatusRuntimeException e) {
-                if (e.getStatus().getCode() != Status.Code.UNAVAILABLE) {
-                    throw e;
-                }
-                log.warn("Hub Router недоступен, повторяем отправку через секунду");
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException(interrupted);
-                }
-            }
+        try {
+            router.withDeadlineAfter(5, TimeUnit.SECONDS).handleDeviceAction(command);
+        } catch (StatusRuntimeException e) {
+            log.error("Ошибка команды для хаба {}, сценарий {}, устройство {}",
+                    command.getHubId(), command.getScenarioName(), command.getAction().getSensorId(), e);
         }
     }
 
@@ -91,18 +83,49 @@ public class Processors implements ApplicationRunner {
         config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         config.put(ConsumerConfig.GROUP_ID_CONFIG, source.group());
         try (var consumer = new KafkaConsumer<>(config, new StringDeserializer(), reader)) {
-            consumer.subscribe(List.of(source.topic()));
-            while (!stopping) {
-                for (var record : consumer.poll(Duration.ofMillis(300))) {
-                    if (stopping) {
-                        return;
+            var pending = new HashMap<TopicPartition, OffsetAndMetadata>();
+            consumer.subscribe(List.of(source.topic()), new ConsumerRebalanceListener() {
+                @Override
+                public void onPartitionsRevoked(Collection<TopicPartition> partitions) {
+                    if (!pending.isEmpty()) {
+                        consumer.commitSync(pending);
                     }
-                    handler.accept(record.value());
-                    if (stopping) {
-                        return;
+                    pending.keySet().removeAll(partitions);
+                }
+
+                @Override
+                public void onPartitionsAssigned(Collection<TopicPartition> partitions) {
+                }
+
+                @Override
+                public void onPartitionsLost(Collection<TopicPartition> partitions) {
+                    pending.keySet().removeAll(partitions);
+                }
+            });
+            try {
+                while (!stopping) {
+                    var records = consumer.poll(Duration.ofMillis(300));
+                    if (records.isEmpty()) {
+                        continue;
                     }
-                    var partition = new TopicPartition(record.topic(), record.partition());
-                    consumer.commitSync(Map.of(partition, new OffsetAndMetadata(record.offset() + 1)));
+                    for (var record : records) {
+                        if (stopping) {
+                            return;
+                        }
+                        handler.accept(record.value());
+                        pending.put(new TopicPartition(record.topic(), record.partition()),
+                                new OffsetAndMetadata(record.offset() + 1));
+                    }
+                    consumer.commitAsync(Map.copyOf(pending), (offsets, error) -> {
+                        if (error != null) {
+                            log.warn("Не удалось сохранить офсеты {}", offsets, error);
+                        }
+                    });
+                }
+            } finally {
+                if (!pending.isEmpty()) {
+                    consumer.commitSync(pending);
+                    pending.clear();
                 }
             }
         } catch (RuntimeException e) {

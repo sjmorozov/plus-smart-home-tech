@@ -1,4 +1,5 @@
-package ru.yandex.practicum.analyzer;
+package ru.yandex.practicum.analyzer.model;
+
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -6,14 +7,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "scenarios")
+@Table(name = "sensors")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class Scenario {
+public class Sensor {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
     private String hubId;
-    private String name;
 }
